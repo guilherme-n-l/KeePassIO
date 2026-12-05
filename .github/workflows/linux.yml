@@ -55,11 +55,14 @@ jobs:
         run: nix develop --command true
 
       - name: Install KeePassXC for interop tests
-        # The runner image's package index goes stale as Ubuntu publishes
-        # security updates, and installing from it then fails with 404s.
+        # The dev shell's KeePassXC, from the flake's pinned nixpkgs, so CI
+        # tests against the version local runs use. Ubuntu's is older, and
+        # KeePassXC releases differ in how far they follow a reference
+        # cycle.
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q keepassxc
+          kpxc=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#keepassxc)
+          echo "$kpxc/bin" >> "$GITHUB_PATH"
+          "$kpxc/bin/keepassxc-cli" --version
 
       - name: Lint
         run: scripts/lint.sh
