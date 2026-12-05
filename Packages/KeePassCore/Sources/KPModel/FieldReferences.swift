@@ -125,9 +125,10 @@ public struct FieldReference: Sendable, Equatable, Hashable {
 
     /// The reference starting at `start`, and the index just past it.
     static func parse(_ text: String, at start: String.Index) -> (FieldReference, end: String.Index)? {
-        guard var (reference, textStart) = header(text, at: start),
+        guard let (found, textStart) = header(text, at: start),
             let close = searchTextEnd(text, from: textStart), close > textStart
         else { return nil }
+        var reference = found
         reference.searchText = String(text[textStart..<close])
         return (reference, text.index(after: close))
     }
