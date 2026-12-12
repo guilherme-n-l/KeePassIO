@@ -86,12 +86,37 @@ public struct DecodedDatabase: Sendable {
 public enum CodecError: Error, Equatable, Sendable {
     /// The key is wrong (or the file was tampered with).
     case invalidKey
-    /// KDBX 3.1, KDB 1.x or a cipher this app doesn't support.
+    /// The key file is damaged: an XML key file whose checksum doesn't
+    /// match its key.
+    case invalidKeyFile
+    /// KDBX 3.1 or KDB 1.x.
     case unsupportedFormat(String)
+    /// A KDBX 4 database using a setting this app can't open yet.
+    case unsupported(UnsupportedFeature)
     case corrupted(String)
     /// Key derivation would need more memory than allowed here (used by
     /// extensions to hand off to the app).
     case keyDerivationTooExpensive(memoryBytes: UInt64)
+}
+
+/// A database setting this app can't open yet. The file itself is fine:
+/// other KeePass apps open it.
+public enum UnsupportedFeature: Equatable, Sendable {
+    /// A cipher other than AES-256 and ChaCha20, with its name when known.
+    case cipher(String?)
+    /// A key derivation function other than AES-KDF, Argon2d and Argon2id.
+    case keyDerivation
+    /// A compression method other than none and gzip.
+    case compression
+    /// Argon2 version 1.0; keys are derived with version 1.3 only.
+    case argon2Version10
+    /// An Argon2 secret key or associated data.
+    case argon2SecretOrAssociatedData
+    /// Key derivation settings above the limits checked before unlocking,
+    /// so a crafted file can't exhaust memory or time.
+    case keyDerivationAboveLimits(String)
+    /// Argon2 memory this device couldn't allocate.
+    case keyDerivationMemory(UInt64)
 }
 
 /// Reads and writes a file format. The KDBX implementation lives in its

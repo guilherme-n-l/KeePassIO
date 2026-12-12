@@ -4,7 +4,9 @@ public enum SessionError: Error, Equatable, Sendable {
     case locked
     case emptyKey
     case invalidKey
+    case invalidKeyFile
     case unsupportedFormat(String)
+    case unsupported(UnsupportedFeature)
     case corrupted(String)
     case keyDerivationTooExpensive(memoryBytes: UInt64)
     case changedOnDisk(FileVersion)
@@ -17,14 +19,19 @@ public enum SessionError: Error, Equatable, Sendable {
         case let error as SessionError: self = error
         case let error as FileError: self = .file(error)
         case let error as EditError: self = .edit(error)
-        case let error as CodecError:
-            switch error {
-            case .invalidKey: self = .invalidKey
-            case .unsupportedFormat(let detail): self = .unsupportedFormat(detail)
-            case .corrupted(let detail): self = .corrupted(detail)
-            case .keyDerivationTooExpensive(let memory): self = .keyDerivationTooExpensive(memoryBytes: memory)
-            }
+        case let error as CodecError: self.init(codec: error)
         default: self = .other(String(describing: type(of: error)))
+        }
+    }
+
+    private init(codec error: CodecError) {
+        switch error {
+        case .invalidKey: self = .invalidKey
+        case .invalidKeyFile: self = .invalidKeyFile
+        case .unsupportedFormat(let detail): self = .unsupportedFormat(detail)
+        case .unsupported(let feature): self = .unsupported(feature)
+        case .corrupted(let detail): self = .corrupted(detail)
+        case .keyDerivationTooExpensive(let memory): self = .keyDerivationTooExpensive(memoryBytes: memory)
         }
     }
 }

@@ -88,11 +88,11 @@ extension KDBXReader {
             case let .unsupportedKDF(uuid):
                 throw .unsupportedKDF(uuid)
             case let .kdfFailed(reason):
-                throw .corruptedHeader(reason: "KDF rejected header parameters: \(reason)")
+                throw .kdfFailed(reason: reason)
             case let .unsupportedKDFParameter(name):
                 // Unreachable in 3.x: AES-KDF doesn't take Argon2 K/A.
                 // Still required for switch exhaustiveness.
-                throw .corruptedHeader(reason: "Unsupported KDF parameter: \(name)")
+                throw .unsupportedKDFParameter(name: name)
             case let .kdfParametersOutOfRange(reason):
                 throw .kdfParametersOutOfRange(reason: reason)
             }
