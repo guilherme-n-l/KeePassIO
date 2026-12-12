@@ -129,6 +129,45 @@ final class KeePassIOUITests: XCTestCase {
     }
 
     @MainActor
+    func testSwipeToRemoveDatabaseAsksFirst() throws {
+        let driver = launch()
+        let app = driver.app
+        driver.createDatabase(named: "Swiped")
+        driver.goBack()
+
+        let row = app.buttons["library.database.Swiped"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The library didn't show the database")
+        row.swipeLeft()
+        let remove = app.buttons["library.remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "Swiping didn't offer Remove")
+        remove.tap()
+
+        // Removing asks first; dismissing the question keeps the database.
+        // On iOS 26 the confirmation is a popover without a Cancel button,
+        // so it is dismissed by tapping outside it.
+        let confirm = app.buttons["Remove Swiped"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Remove didn't ask for confirmation")
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        }
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "The confirmation didn't go away")
+        XCTAssertTrue(row.exists, "Dismissing the confirmation removed the database")
+
+        row.swipeLeft()
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "Swiping didn't offer Remove again")
+        remove.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Remove didn't ask for confirmation again")
+        confirm.tap()
+        XCTAssertTrue(
+            app.staticTexts["No Databases"].waitForExistence(timeout: 5),
+            "Confirming didn't remove the database"
+        )
+    }
+
+    @MainActor
     func testLongPressMenusRenameDatabaseAndCopyPassword() throws {
         let driver = launch()
         let app = driver.app
