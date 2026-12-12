@@ -68,6 +68,28 @@ struct UnlockDataTests {
         }
     }
 
+    /// Argon2 version 1.0 headers parse, but the hash functions used here
+    /// always compute version 1.3, so unlocking rejects them by name
+    /// instead of deriving a key that looks like a wrong password.
+    @Test("computeUnlockKey rejects Argon2 version 1.0")
+    func argon2Version10IsRejected() throws {
+        let params = KDFParameters.Argon2(
+            version: .v1_0,
+            salt: Data(repeating: 0x03, count: 32),
+            iterations: 1,
+            memory: 8 * 1024 * 1024,
+            parallelism: 1
+        )
+        let unlock = UnlockData(masterPassword: "any")
+
+        #expect(throws: UnlockDataError.unsupportedKDFParameter(name: "V")) {
+            try unlock.computeUnlockKey(kdfParameters: .argon2id(params, additional: [:]))
+        }
+        #expect(throws: UnlockDataError.unsupportedKDFParameter(name: "V")) {
+            try unlock.computeUnlockKey(kdfParameters: .argon2d(params, additional: [:]))
+        }
+    }
+
     /// An empty K or A entry (a present-but-zero-length byte array) is
     /// semantically identical to omitting the parameter and MUST NOT
     /// trip the rejection path.

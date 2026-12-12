@@ -41,7 +41,8 @@ public enum UnlockDataError: Error, Sendable, Equatable {
     /// The file's KDFParameters carry a recognised KDF (Argon2d/Argon2id)
     /// but include an optional Argon2 parameter — secret key `K` or
     /// associated data `A` — that this build does not forward to the
-    /// hash function. Failing here is better than silently deriving the
+    /// hash function, or declare Argon2 version 1.0 (`V`), which it
+    /// doesn't hash with. Failing here is better than silently deriving the
     /// wrong key and surfacing as "wrong password". Such files are
     /// vanishingly rare in practice; the upstream KDBX format
     /// documentation does not mention `K` or `A` in the standard
@@ -168,6 +169,7 @@ public struct UnlockData: Sendable {
             return AESKDF.derive(salt: params.salt, rounds: params.rounds, keyData)
 
         case let .argon2d(params, additional):
+            try Self.rejectUnsupportedArgon2Version(params)
             try Self.rejectUnsupportedArgon2Extras(additional)
             do {
                 return try Argon2KDF.argon2d(password: keyData, params: params)
@@ -176,6 +178,7 @@ public struct UnlockData: Sendable {
             }
 
         case let .argon2id(params, additional):
+            try Self.rejectUnsupportedArgon2Version(params)
             try Self.rejectUnsupportedArgon2Extras(additional)
             do {
                 return try Argon2KDF.argon2id(password: keyData, params: params)
@@ -194,6 +197,14 @@ public struct UnlockData: Sendable {
     /// file using them would silently derive a wrong key and surface
     /// as "wrong password". Surfacing the limitation explicitly is the
     /// honest answer until we wire `argon2_ctx`.
+    private static func rejectUnsupportedArgon2Version(_ params: KDFParameters.Argon2) throws(UnlockDataError) {
+        // The Argon2 functions used here always hash as version 1.3; a 1.0
+        // file would derive a different key and look like a wrong password.
+        if params.version != .v1_3 {
+            throw .unsupportedKDFParameter(name: "V")
+        }
+    }
+
     private static func rejectUnsupportedArgon2Extras(_ additional: VariantDictionary) throws(UnlockDataError) {
         for key in ["K", "A"] {
             guard let value = additional[key] else { continue }
