@@ -47,10 +47,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Uploads to App Store Connect must be built with the iOS 27 SDK or later
+# (ITMS-90725). The xcode-27 image has it; the Xcode is pinned so a change
+# of the image's default doesn't change what is built.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
   app:
     name: Build and test the app
-    runs-on: macos-26
+    runs-on: xcode-27
     # Well above a normal run; without it a hung simulator would hold the
     # runner for six hours.
     timeout-minutes: 60
@@ -130,7 +136,7 @@ jobs:
     # optimization), for devices, app and AutoFill extension. Unsigned
     # here; scripts/release.sh signs and uploads, on the owner's Mac or
     # from the TestFlight workflow.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -26,6 +26,9 @@ concurrency:
 jobs:
   screenshots:
     name: Take App Store screenshots
+    # Stays on the Xcode 26 image: its iPhone 17 Pro Max simulator gives
+    # the 1320 x 2868 size App Store Connect takes for 6.9" displays.
+    # Screenshots don't ship in the binary, so the SDK rule doesn't apply.
     runs-on: macos-26
     timeout-minutes: 45
     steps:
