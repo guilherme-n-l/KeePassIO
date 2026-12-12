@@ -142,11 +142,19 @@ final class KeePassIOUITests: XCTestCase {
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "Swiping didn't offer Remove")
         remove.tap()
 
-        // Removing asks first; cancelling keeps the database.
+        // Removing asks first; dismissing the question keeps the database.
+        // On iOS 26 the confirmation is a popover without a Cancel button,
+        // so it is dismissed by tapping outside it.
         let confirm = app.buttons["Remove Swiped"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Remove didn't ask for confirmation")
-        app.buttons["Cancel"].firstMatch.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Cancelling removed the database")
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        }
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "The confirmation didn't go away")
+        XCTAssertTrue(row.exists, "Dismissing the confirmation removed the database")
 
         row.swipeLeft()
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "Swiping didn't offer Remove again")
