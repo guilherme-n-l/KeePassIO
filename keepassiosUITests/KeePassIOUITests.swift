@@ -280,16 +280,29 @@ struct AppDriver {
         test.waitForExpectations(timeout: 15)
     }
 
-    /// Taps the navigation bar's back button. On iOS 26 it isn't reliably
-    /// the bar's first button, so it's found by its system identifier or
-    /// the previous screen's title first.
+    /// Goes back one screen. The back button moves between iOS versions:
+    /// on iOS 26 it isn't reliably the navigation bar's first button, and
+    /// on iOS 27 it isn't inside the navigation bar's element at all. So
+    /// it's found by its system identifier or the previous screen's title,
+    /// in the bar and then anywhere, and as a last resort the screen is
+    /// swiped back from the left edge.
     func goBack() {
         let bar = app.navigationBars.firstMatch
-        for candidate in [bar.buttons["BackButton"], bar.buttons["KeePassIO"]] where candidate.exists {
+        let candidates = [
+            bar.buttons["BackButton"], bar.buttons["KeePassIO"],
+            app.buttons["BackButton"].firstMatch, app.buttons["KeePassIO"].firstMatch,
+        ]
+        for candidate in candidates where candidate.exists && candidate.isHittable {
             candidate.tap()
             return
         }
-        bar.buttons.element(boundBy: 0).tap()
+        let first = bar.buttons.element(boundBy: 0)
+        if first.exists && first.isHittable {
+            first.tap()
+            return
+        }
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 
     func lock() {
