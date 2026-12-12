@@ -50,15 +50,16 @@ struct LibraryView: View {
                                 )
                             }
                             .contextMenu { quickActions(for: reference) }
-                            .accessibilityIdentifier("library.database.\(reference.name)")
-                        }
-                        .onDelete { offsets in
-                            let ids = offsets.map { model.databases[$0].id }
-                            Task {
-                                for id in ids {
-                                    await model.removeDatabase(id)
-                                }
+                            // Removing only forgets the database, so it's
+                            // called Remove, not Delete, and asks first like
+                            // the long-press menu. No full swipe, which
+                            // would skip the question.
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Remove", systemImage: "minus.circle") { removing = reference }
+                                    .tint(.red)
+                                    .accessibilityIdentifier("library.remove")
                             }
+                            .accessibilityIdentifier("library.database.\(reference.name)")
                         }
                     }
                 }
@@ -264,7 +265,7 @@ extension LibraryView {
             }
         }
         Divider()
-        Button("Remove from Library", systemImage: "trash", role: .destructive) {
+        Button("Remove from Library", systemImage: "minus.circle", role: .destructive) {
             removing = reference
         }
     }
