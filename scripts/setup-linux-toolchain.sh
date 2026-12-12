@@ -14,7 +14,9 @@ swiftlint_version="0.65.1"
 prefix="/opt/swift"
 bin_dir="/usr/local/bin"
 
-if [[ ! -x "$prefix/usr/bin/swift" ]] || ! "$prefix/usr/bin/swift" --version 2>/dev/null | grep -q "$swift_version"; then
+# Version checks read command output through <<< rather than a pipe: with
+# pipefail, grep -q can exit before the writer finishes and fail the pipe.
+if [[ ! -x "$prefix/usr/bin/swift" ]] || ! grep -q "$swift_version" <<<"$("$prefix/usr/bin/swift" --version 2>/dev/null)"; then
   echo "Installing Swift $swift_version into $prefix"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
@@ -31,7 +33,7 @@ done
 
 # The dynamically linked build is used because the static one can't load
 # SourceKit, and SwiftLint then silently skips SourceKit-based rules.
-if ! swiftlint version 2>/dev/null | grep -qx "$swiftlint_version" || ! ldd "$bin_dir/swiftlint" >/dev/null 2>&1; then
+if ! grep -qx "$swiftlint_version" <<<"$(swiftlint version 2>/dev/null)" || ! ldd "$bin_dir/swiftlint" >/dev/null 2>&1; then
   echo "Installing SwiftLint $swiftlint_version"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
