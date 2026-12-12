@@ -48,7 +48,7 @@ public struct KDBXCodec: DatabaseCodec {
                 try KDBXReader.parse(data, unlockData: unlock, kdfLimits: limits)
             }
         } catch {
-            throw Self.codecError(for: error)
+            throw Self.codecError(for: error, settings: settings)
         }
         let database = Trace.span(.kdbxXML) { KDBXMapping.model(from: content) }
         return DecodedDatabase(
@@ -118,25 +118,60 @@ public struct KDBXCodec: DatabaseCodec {
         } catch let error as CodecError {
             throw error
         } catch {
-            throw CodecError.corrupted("unreadable key file")
+            // The only key file error is an XML key file whose checksum
+            // doesn't match its key.
+            throw CodecError.invalidKeyFile
         }
     }
 
-    static func codecError(for error: any Error) -> CodecError {
+    /// Twofish, which KeePassXC offers next to AES-256 and ChaCha20. The
+    /// file stores AD68F29F-576F-4BB9-A36A-D47AF965346C; KDBXKit reports
+    /// header UUIDs read as little-endian integers, so byte-reversed.
+    static let twofish = UUID(uuidString: "6C3465F9-7AD4-6AA3-B94B-6F579FF268AD")
+
+    /// The codec error for a KDBXKit error. `settings` are the header's,
+    /// when it was read before the error.
+    static func codecError(for error: any Error, settings: EncryptionSettings? = nil) -> CodecError {
         guard let error = error as? KDBXReader.Error else {
             return .corrupted(String(describing: error))
+        }
+        if let feature = unsupportedFeature(for: error, settings: settings) {
+            return .unsupported(feature)
         }
         switch error {
         case .wrongCredentials:
             return .invalidKey
         case .unsupportedFormatVersion(let major, let minor):
             return .unsupportedFormat("KDBX \(major).\(minor)")
-        case .unsupportedEncryption, .unsupportedKDF, .unsupportedCompression:
-            return .unsupportedFormat("cipher or key derivation")
-        case .kdfParametersOutOfRange(let reason):
-            return .corrupted("key derivation settings out of range: \(reason)")
+        case .kdfFailed(let reason):
+            return .corrupted("key derivation failed: \(reason)")
         default:
             return .corrupted(String(describing: error))
+        }
+    }
+
+    /// What the file uses that this app can't open yet, if that's why
+    /// reading it failed.
+    static func unsupportedFeature(for error: KDBXReader.Error, settings: EncryptionSettings?) -> UnsupportedFeature? {
+        switch error {
+        case .unsupportedEncryption(let uuid):
+            return .cipher(uuid == twofish ? "Twofish" : nil)
+        case .unsupportedKDF:
+            return .keyDerivation
+        case .unsupportedCompression:
+            return .compression
+        case .unsupportedKDFParameter(let name):
+            return name == "V" ? .argon2Version10 : .argon2SecretOrAssociatedData
+        case .kdfParametersOutOfRange(let reason):
+            return .keyDerivationAboveLimits(reason)
+        case .kdfFailed:
+            // The header's parameters were already checked against Argon2's
+            // ranges and the limits above, so what's left is the device not
+            // having the memory they ask for.
+            guard let memory = settings?.keyDerivation.memoryBytes, memory > 0 else { return nil }
+            return .keyDerivationMemory(memory)
+        default:
+            return nil
         }
     }
 
@@ -172,7 +207,7 @@ extension EncryptionSettings {
         case .aes(let aes, _):
             derivation = .aesKDF(rounds: aes.rounds)
         case .unknown:
-            throw CodecError.unsupportedFormat("key derivation")
+            throw CodecError.unsupported(.keyDerivation)
         }
         self.init(cipher: cipher, keyDerivation: derivation, compressed: header.compressionAlgorithm != .none)
     }

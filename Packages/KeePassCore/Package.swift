@@ -78,6 +78,7 @@ let package = Package(
             dependencies: [
                 "KPKDBX", "KPModel", "KPSession", "KPOTP",
                 .product(name: "KDBXKit", package: "KDBXKit"),
+                .product(name: "Crypto", package: "swift-crypto"),
             ]
         ),
         // Apple-only services shared by the app and its extensions; empty on
