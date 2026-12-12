@@ -76,6 +76,15 @@ public struct KDBXReader: Sendable {
         /// before any KDF runs — a defense against KDF-bomb denial of service.
         case kdfParametersOutOfRange(reason: String)
 
+        /// The header's KDF parameters use an Argon2 feature this build
+        /// doesn't implement: version 1.0 (`V`), a secret key (`K`) or
+        /// associated data (`A`). The file isn't damaged.
+        case unsupportedKDFParameter(name: String)
+
+        /// The KDF itself failed with the header's parameters, for example
+        /// because Argon2 couldn't allocate the memory they ask for.
+        case kdfFailed(reason: String)
+
         /// The header's SHA-256 digest stored alongside it doesn't match the
         /// header we read — suggests on-disk corruption rather than tampering
         /// (the SHA-256 isn't a MAC).
@@ -337,9 +346,9 @@ public struct KDBXReader: Sendable {
             case let .unsupportedKDF(uuid):
                 throw .unsupportedKDF(uuid)
             case let .kdfFailed(reason):
-                throw .corruptedHeader(reason: "KDF rejected header parameters: \(reason)")
+                throw .kdfFailed(reason: reason)
             case let .unsupportedKDFParameter(name):
-                throw .corruptedHeader(reason: "Unsupported KDF parameter: \(name)")
+                throw .unsupportedKDFParameter(name: name)
             case let .kdfParametersOutOfRange(reason):
                 throw .kdfParametersOutOfRange(reason: reason)
             }

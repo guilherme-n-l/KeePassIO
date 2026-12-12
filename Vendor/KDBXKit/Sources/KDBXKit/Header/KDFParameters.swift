@@ -57,8 +57,10 @@ public enum KDFParameters: Sendable, Equatable {
     /// that originally chose it.
     public struct Argon2: Sendable, Equatable {
         /// Argon2 algorithm version. 0x10 (1.0) or 0x13 (1.3).
-        /// KDBXKit only supports 1.3 — 1.0 had a known bug and
-        /// shouldn't be used.
+        /// KDBXKit derives keys only with 1.3 — 1.0 had a known bug and
+        /// shouldn't be used. Headers declaring 1.0 still parse, so the
+        /// unlock can report it as an unsupported parameter (`V`) instead
+        /// of a corrupted header.
         public enum Version: UInt32, CustomStringConvertible, Sendable {
             case v1_0 = 0x10
             case v1_3 = 0x13
@@ -225,11 +227,6 @@ extension KDFParameters {
 
             guard let version = Argon2.Version(rawValue: versionRawValue) else {
                 KDBXLog.kdf.debug("KDF Parameters: Unsupported version of Argon2: \(versionRawValue)")
-                return nil
-            }
-
-            if case .v1_0 = version {
-                KDBXLog.kdf.debug("KDF Parameters: Argon2 version 1.0 is not supported: \(versionRawValue)")
                 return nil
             }
 

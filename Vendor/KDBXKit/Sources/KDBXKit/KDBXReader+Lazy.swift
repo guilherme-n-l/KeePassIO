@@ -353,9 +353,9 @@ extension KDBXReader {
             case let .unsupportedKDF(uuid):
                 throw KDBXReader.Error.unsupportedKDF(uuid)
             case let .kdfFailed(reason):
-                throw KDBXReader.Error.corruptedHeader(reason: "KDF rejected header parameters: \(reason)")
+                throw KDBXReader.Error.kdfFailed(reason: reason)
             case let .unsupportedKDFParameter(name):
-                throw KDBXReader.Error.corruptedHeader(reason: "Unsupported KDF parameter: \(name)")
+                throw KDBXReader.Error.unsupportedKDFParameter(name: name)
             case let .kdfParametersOutOfRange(reason):
                 throw KDBXReader.Error.kdfParametersOutOfRange(reason: reason)
             }
