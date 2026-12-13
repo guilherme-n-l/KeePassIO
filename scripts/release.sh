@@ -15,7 +15,7 @@
 # every upload gets a higher one. The project's MARKETING_VERSION is only
 # a placeholder for local builds.
 #
-# Needs: Xcode signed in to the team's Apple ID (or the API key above,
+# Needs: Xcode 27 or later (the iOS 27 SDK), signed in to the team's Apple ID (or the API key above,
 # with the Admin role so Xcode can use cloud-managed signing), the latest
 # Apple Developer Program License Agreement accepted, and an app record
 # for the bundle ID in App Store Connect.
@@ -70,6 +70,14 @@ if [ -z "$version" ]; then
 fi
 if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
   echo "release: '$version' isn't a version App Store Connect accepts (like 1.0 or 1.0.1)" >&2
+  exit 1
+fi
+
+# App Store Connect warns about, and from April 2027 rejects, builds made
+# with an iOS SDK older than 27 (ITMS-90725).
+sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+if [ "${sdk_version%%.*}" -lt 27 ]; then
+  echo "release: Xcode's iOS SDK is $sdk_version; App Store uploads need the iOS 27 SDK (Xcode 27 or later)" >&2
   exit 1
 fi
 
