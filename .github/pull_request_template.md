@@ -28,4 +28,4 @@ flowchart LR
 - [ ] New dependencies are MIT/BSD/Apache/CC0, pinned, and recorded in `THIRD_PARTY_NOTICES.md` and PLAN.md section 9b
 - [ ] No code copied, translated or paraphrased from GPL projects (KeePassium, KeePassXC, KeePassDX)
 - [ ] No real databases, key files or passwords in tests, screenshots or fixtures
-- [ ] `main` brought in with a merge commit (`git merge --no-ff`), not a rebase
+- [ ] `develop` brought in with a merge commit (`git merge --no-ff`), not a rebase

@@ -7,12 +7,15 @@
 #
 #   scripts/release.sh                    archive, export and upload
 #   scripts/release.sh --no-upload        archive and export an .ipa only
+#   scripts/release.sh --beta             upload a beta of the next version
 #   scripts/release.sh --version 1.0.1    use this version instead of the tag
 #
 # Neither number lives in the project. The version shown to users comes
 # from the release tag on the commit being built (v1.0.1 -> 1.0.1): tag a
-# commit to release it. The build number is the number of commits, so
-# every upload gets a higher one. The project's MARKETING_VERSION is only
+# commit to release it. A beta has no tag; it takes the minor version
+# after the newest release tag (v1.3.0 -> 1.4.0), because App Store
+# Connect closes a version to new builds once it is released. The build
+# number is the number of commits. The project's MARKETING_VERSION is only
 # a placeholder for local builds.
 #
 # Needs: Xcode 27 or later (the iOS 27 SDK), signed in to the team's Apple ID (or the API key above,
@@ -24,16 +27,18 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 upload=1
+beta=0
 version=""
 while (($#)); do
   case "$1" in
     --no-upload) upload=0 ;;
+    --beta) beta=1 ;;
     --version)
       version="${2:?--version needs a value, e.g. 1.0.1}"
       shift
       ;;
     -h | --help)
-      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -60,6 +65,16 @@ if [ -n "${ASC_KEY_PATH:-}" ]; then
   )
 fi
 
+if [ -z "$version" ] && [ "$beta" -eq 1 ]; then
+  latest="$(git tag --list 'v*' --sort=-version:refname \
+    | sed -nE 's/^v([0-9]+\.[0-9]+(\.[0-9]+)?)$/\1/p' | sed -n 1p)"
+  if [ -z "$latest" ]; then
+    echo "release: no release tags found, so there is no next version; fetch tags (git fetch --tags) or pass --version" >&2
+    exit 1
+  fi
+  IFS=. read -r major minor _ <<<"$latest"
+  version="$major.$((minor + 1)).0"
+fi
 if [ -z "$version" ]; then
   tag="$(git tag --points-at HEAD --list 'v*' --sort=-version:refname | head -n 1)"
   if [ -z "$tag" ]; then
@@ -81,7 +96,15 @@ if [ "${sdk_version%%.*}" -lt 27 ]; then
   exit 1
 fi
 
-build_number="$(git rev-list --count HEAD)"
+# A release counts develop's commits as well as its own, so it is numbered
+# above the betas of the same version even when develop has moved on;
+# TestFlight and App Store Connect take the higher number as the newer
+# build. A beta counts only its own, so each commit has one number.
+commits=(HEAD)
+if [ "$beta" -eq 0 ] && git rev-parse --verify --quiet refs/remotes/origin/develop >/dev/null; then
+  commits+=(refs/remotes/origin/develop)
+fi
+build_number="$(git rev-list --count "${commits[@]}")"
 team_id="YXD4GPD63H"
 out="build/release-$build_number"
 archive="$out/KeePassIO.xcarchive"
@@ -147,6 +170,9 @@ if ! xcodebuild -exportArchive \
 fi
 
 if [ "$upload" -eq 1 ]; then
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "Uploaded **$version ($build_number)** from \`$(git rev-parse --short HEAD)\`." >>"$GITHUB_STEP_SUMMARY"
+  fi
   echo "Uploaded version $version build $build_number. It shows up in App Store Connect > TestFlight after processing (usually 10-30 minutes)."
 else
   echo "Exported to $out/export"

@@ -5,7 +5,7 @@ name: Linux
 # event.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
         run: |
           # The vendored KDBXKit tests take most of this job's time, and
           # only KDBXKit itself or the toolchain can break them. Pull
-          # requests that touch neither skip them; main and manual runs
+          # requests that touch neither skip them; pushes and manual runs
           # always run them.
           kdbxkit=true
           if [ "$EVENT" = pull_request ] \
