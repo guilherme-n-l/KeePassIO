@@ -89,6 +89,12 @@ jobs:
         #
         # testLaunchPerformance only records launch times: with no
         # baseline it can't fail, and it took over a minute.
+        #
+        # A failed test runs once more. The hosted simulator sometimes takes
+        # minutes to launch the app and XCTest gives up ("does not have a
+        # process ID") on code that passed before. A test that fails twice
+        # still fails the job, and the next step prints first failures too,
+        # so a test that only passes on retry stays visible.
         run: |
           xcodebuild test \
             -project keepassios.xcodeproj \
@@ -96,12 +102,14 @@ jobs:
             -destination "id=$DEVICE" \
             -resultBundlePath TestResults.xcresult \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             -skip-testing:keepassiosUITests/ScreenshotTests \
             -skip-testing:keepassiosUITests/KeePassIOUITests/testLaunchPerformance \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Show test failures
-        if: failure()
+        if: success() || failure()
         run: |
           # The failure messages are only inside the result bundle; print
           # them so they can be read from the log.
