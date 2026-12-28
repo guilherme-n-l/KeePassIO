@@ -10,7 +10,7 @@ name: macOS
 # event.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - "keepassios/**"
       - "KeePassIOSAutoFill/**"
