@@ -73,6 +73,12 @@ Hotfixes skip the wait. Data loss, a crash at launch, failure to unlock and secu
 - **GitHub, Settings > General:** make `develop` the default branch, so new pull requests target it.
 - **GitHub, Settings > Rules:** for `develop` and `main`, require a pull request and the check "Lint, test and profile core packages", and block force pushes and deletion. Don't require the macOS checks: they don't run on documentation-only pull requests, which would then wait forever. Restrict updating and deleting `v*` tags.
 - **GitHub, Settings > Environments > testflight:** if branches or tags are restricted there, allow `develop` and `v*`.
+- **Signing certificate:** save one development certificate for the TestFlight workflow, or every upload creates a new one until Apple's limit stops them ("Your account has reached the maximum number of certificates").
+  1. On the Mac, open Keychain Access > login > My Certificates, right-click the "Apple Development" certificate and export it as a `.p12` with a strong password. If there is none, create it in Xcode > Settings > Accounts > Manage Certificates.
+  2. Copy it as text with `base64 -i Certificates.p12 | pbcopy`.
+  3. In the `testflight` environment, add the copied text as the secret `SIGNING_CERTIFICATE` and the password as `SIGNING_CERTIFICATE_PASSWORD`, then delete the `.p12`.
+
+  The certificate lasts a year. The workflow warns in the last 30 days; repeat these steps with a new one. Revoking it on Apple's site stops uploads until the secret is replaced.
 
 ## How other open-source iOS apps do it
 
