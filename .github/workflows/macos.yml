@@ -47,17 +47,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# These checks use Xcode 26 because GitHub has few xcode-27 machines and
-# cancels a job that waits about 15 minutes for one. Uploads need the iOS 27
-# SDK (ITMS-90725), so the TestFlight workflow builds with Xcode 27. The
-# Xcode is pinned so a change of the image's default doesn't change what is
-# built.
+# GitHub is short of Apple silicon machines (macos-26, xcode-27) and cancels
+# a job that waits about 15 minutes for one, so only jobs that need one use
+# them: the app tests here, and the TestFlight upload, which must be built
+# with the iOS 27 SDK (ITMS-90725). The Xcode is pinned so a change of the
+# image's default doesn't change what is built.
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   app:
     name: Build and test the app
+    # The simulator is too slow on Intel: the tests don't finish in an hour.
     runs-on: macos-26
     # Well above a normal run; without it a hung simulator would hold the
     # runner for six hours.
@@ -142,11 +143,11 @@ jobs:
 
   release:
     name: Build a Release archive
-    # As for the App Store, but with Xcode 26: Release configuration (whole-module
-    # optimization), for devices, app and AutoFill extension. Unsigned
-    # here; scripts/release.sh signs and uploads, on the owner's Mac or
-    # from the TestFlight workflow.
-    runs-on: macos-26
+    # As for the App Store, but with Xcode 26: Release configuration
+    # (whole-module optimization), for devices, app and AutoFill extension.
+    # Unsigned here; scripts/release.sh signs and uploads, on the owner's
+    # Mac or from the TestFlight workflow.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
