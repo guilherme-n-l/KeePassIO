@@ -16,9 +16,9 @@
 
 ## Uploading
 
-The App Store workflow (Actions > App Store > Run workflow) uploads `metadata/` and `screenshots/` to the App Store Connect version with fastlane deliver, through the App Store Connect API. It doesn't upload builds or submit for review. It needs an API key in three repository secrets:
+The App Store workflow (Actions > App Store > Run workflow) uploads `metadata/` and `screenshots/` to the App Store Connect version with fastlane deliver, through the App Store Connect API. It doesn't upload builds or submit for review. It uses the same API key as the TestFlight workflow, from three secrets of the `testflight` environment:
 
-1. In App Store Connect, open Users and Access > Integrations > App Store Connect API > Team Keys and generate a key with the App Manager role. Download the `.p8` file (Apple offers it only once) and note the key ID and the issuer ID.
-2. In GitHub, open Settings > Secrets and variables > Actions and add `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY` (the whole `.p8` file, including the BEGIN and END lines).
+1. In App Store Connect, open Users and Access > Integrations > App Store Connect API > Team Keys and generate a key with the Admin role (TestFlight signing needs it). Download the `.p8` file (Apple offers it only once) and note the key ID and the issuer ID.
+2. In GitHub, open Settings > Environments > testflight and add `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY` (the whole `.p8` file, including the BEGIN and END lines).
 
 App Review contact details and notes, the age rating, pricing and the privacy questionnaire stay in App Store Connect's web pages.

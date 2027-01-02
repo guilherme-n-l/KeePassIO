@@ -10,7 +10,7 @@ name: macOS
 # event.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - "keepassios/**"
       - "KeePassIOSAutoFill/**"
@@ -47,16 +47,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Uploads to App Store Connect must be built with the iOS 27 SDK or later
-# (ITMS-90725). The xcode-27 image has it; the Xcode is pinned so a change
-# of the image's default doesn't change what is built.
+# GitHub is short of Apple silicon machines (macos-26, xcode-27) and cancels
+# a job that waits about 15 minutes for one, so only jobs that need one use
+# them: the app tests here, and the TestFlight upload, which must be built
+# with the iOS 27 SDK (ITMS-90725). The Xcode is pinned so a change of the
+# image's default doesn't change what is built.
 env:
-  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   app:
     name: Build and test the app
-    runs-on: xcode-27
+    # The simulator is too slow on Intel: the tests don't finish in an hour.
+    runs-on: macos-26
     # Well above a normal run; without it a hung simulator would hold the
     # runner for six hours.
     timeout-minutes: 60
@@ -89,6 +92,12 @@ jobs:
         #
         # testLaunchPerformance only records launch times: with no
         # baseline it can't fail, and it took over a minute.
+        #
+        # A failed test runs once more. The hosted simulator sometimes takes
+        # minutes to launch the app and XCTest gives up ("does not have a
+        # process ID") on code that passed before. A test that fails twice
+        # still fails the job, and the next step prints first failures too,
+        # so a test that only passes on retry stays visible.
         run: |
           xcodebuild test \
             -project keepassios.xcodeproj \
@@ -96,12 +105,14 @@ jobs:
             -destination "id=$DEVICE" \
             -resultBundlePath TestResults.xcresult \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             -skip-testing:keepassiosUITests/ScreenshotTests \
             -skip-testing:keepassiosUITests/KeePassIOUITests/testLaunchPerformance \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Show test failures
-        if: failure()
+        if: success() || failure()
         run: |
           # The failure messages are only inside the result bundle; print
           # them so they can be read from the log.
@@ -132,11 +143,11 @@ jobs:
 
   release:
     name: Build a Release archive
-    # What goes to the App Store: Release configuration (whole-module
-    # optimization), for devices, app and AutoFill extension. Unsigned
-    # here; scripts/release.sh signs and uploads, on the owner's Mac or
-    # from the TestFlight workflow.
-    runs-on: xcode-27
+    # As for the App Store, but with Xcode 26: Release configuration
+    # (whole-module optimization), for devices, app and AutoFill extension.
+    # Unsigned here; scripts/release.sh signs and uploads, on the owner's
+    # Mac or from the TestFlight workflow.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

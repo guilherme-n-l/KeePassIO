@@ -6,7 +6,8 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) and [PLAN.md](PLAN.md). The rules the 
 - **Code comments** are normal prose about the code. No "Phase 1", "Step A", "M2" or other plan references in code.
 - **Lint and formatting** pass before every commit: run `scripts/lint.sh` (use `--fix` to format).
 - **Hooks run before every commit.** Run `scripts/bootstrap.sh` in a fresh clone; never commit with `--no-verify`.
-- **Merges create merge commits.** Bring `main` into a branch with `git merge --no-ff`; no fast-forward, no rebase onto `main`.
+- **Branch from `develop`** and target pull requests at it. `main` only receives releases and hotfixes ([docs/releasing.md](docs/releasing.md)).
+- **Merges create merge commits.** Bring `develop` into a branch with `git merge --no-ff`; no fast-forward, no rebase onto `develop`.
 - **Subagents are allowed** for parallel or exploratory work.
 - **Handroll only when necessary**; prefer maintained MIT/BSD/Apache/CC0 dependencies (PLAN.md section 9b). For performance-critical code, prefer Rust over C over assembly, and only when profiling justifies it (section 9c).
 

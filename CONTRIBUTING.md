@@ -44,8 +44,10 @@ Diagrams are welcome when they make a change clearer:
 
 ## Branches and merging
 
-- Work on a feature branch. Bring `main` into your branch with a merge commit (`git merge --no-ff main`), never a rebase or fast-forward. `scripts/bootstrap.sh` sets `merge.ff=false` so this is the default.
-- Pull requests are merged into `main` with a merge commit (no squash, no rebase-merge).
+- Work on a feature branch started from `develop`, and target the pull request at `develop`. `main` holds what has been released; only release and hotfix pull requests go there ([docs/releasing.md](docs/releasing.md)).
+- Every merge into `develop` that changes the app uploads a build to TestFlight, so merge only what testers can use.
+- Bring `develop` into your branch with a merge commit (`git merge --no-ff develop`), never a rebase or fast-forward. `scripts/bootstrap.sh` sets `merge.ff=false` so this is the default.
+- Pull requests are merged with a merge commit (no squash, no rebase-merge).
 
 ## Reporting bugs and security issues
 

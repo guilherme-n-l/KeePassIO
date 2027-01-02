@@ -5,8 +5,10 @@ name: App Store
 # deliver. Run by hand from the Actions tab; it never uploads a build or
 # submits for review.
 #
-# Needs three repository secrets, from an App Store Connect API team key
-# (Users and Access > Integrations, role App Manager):
+# Uses the "testflight" environment, so it shares one App Store Connect API
+# key with the TestFlight workflow. The environment's secrets (a team key
+# from Users and Access > Integrations, role Admin, which the TestFlight
+# workflow needs for signing):
 #   ASC_KEY_ID      the key's ID
 #   ASC_ISSUER_ID   the issuer ID shown above the keys
 #   ASC_API_KEY     the contents of the downloaded AuthKey_<ID>.p8
@@ -34,6 +36,7 @@ jobs:
     name: Update the App Store listing
     runs-on: macos-26
     timeout-minutes: 30
+    environment: testflight
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
